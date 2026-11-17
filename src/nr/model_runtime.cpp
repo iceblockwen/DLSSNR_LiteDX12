@@ -155,27 +155,8 @@ HRESULT ModelRuntime::Adapter(ID3D12Device* d, unsigned& vendor, std::wstring& n
     {
         return E_POINTER;
     }
-    // The process may have a proxy dxgi.dll loaded in front of the system one; its factory
-    // exports then return objects built for that proxy, and calling through them is not
-    // something it has to survive. Ask the system copy directly, as InstallCapture does.
-    using CreateFactory = HRESULT(WINAPI*)(REFIID, void**);
-    static const auto create = []() -> CreateFactory
-    {
-        wchar_t path[MAX_PATH]{};
-        if (!GetSystemDirectoryW(path, MAX_PATH) || wcscat_s(path, L"\\dxgi.dll"))
-        {
-            return nullptr;
-        }
-        const auto module = LoadLibraryExW(path, nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-        return module ? reinterpret_cast<CreateFactory>(GetProcAddress(module, "CreateDXGIFactory1"))
-                      : nullptr;
-    }();
-    if (!create)
-    {
-        return HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND);
-    }
     ComPtr<IDXGIFactory4> factory;
-    auto hr = create(IID_PPV_ARGS(&factory));
+    auto hr = CreateDXGIFactory1(IID_PPV_ARGS(&factory));
     if (FAILED(hr))
     {
         return hr;

@@ -1,21 +1,3 @@
-# 2026-11-17 适配器查找改用 system32 的 `CreateDXGIFactory1`
-
-`ModelRuntime::Adapter()` 原先走本模块导入表的 `CreateDXGIFactory1`。当游戏目录带有
-代理 `dxgi.dll` 时，这条调用解析到代理的导出，代理返回给我们的工厂对象是它自己的包
-装；随后对它的 `EnumAdapterByLuid` 落到错误入口，崩溃发生在代理自己的代码里。
-
-黑暗之魂 2 原罪学者（DX11 侧）实测：光照引擎 `dxgi.dll` 的日志里，
-`CreateDXGIFactory2` 紧接一个参数全为垃圾的 `D3D11On12CreateDevice`，随后在它自己的
-`dxgi.dll` 崩溃。DX11 侧改为完全不建工厂（厂商 ID 从游戏设备自带的 adapter 读取）。
-
-DX12 没有本地 adapter 可读，因此沿用 `InstallCapture` 已有的做法：按全路径
-`LoadLibraryExW(…\System32\dxgi.dll, LOAD_LIBRARY_SEARCH_SYSTEM32)` 再取
-`CreateDXGIFactory1`，让工厂与它枚举出的 adapter 都是系统对象，不经过任何代理。
-厂商名与 `status.adapter` 因此保持不变。
-
-24 个 DX12 目标全部刷新到 `nvngx.dll_litedx12.dll` `39A736771082…`，INI 与模型未动。
-本项未经游戏实测，DX11 侧的同等修复已在黑暗之魂 2 验证通过。
-
 # 2026-11-12 `Layer::first` 改名；死亡搁浅光滑地面竖条定位结论
 
 ## `Layer::first` → `historyReset`
