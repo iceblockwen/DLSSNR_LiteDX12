@@ -47,7 +47,6 @@ $games = [ordered]@{
     sm2 = 'F:\XboxGames\Warhammer 40,000- Space Marine 2\Content\client_pc\root\bin\pc'
     stellarblade = 'F:\SteamLibrary\steamapps\common\StellarBlade\SB\Binaries\Win64'
     manorlords = 'F:\XboxGames\Manor Lords\Content\ManorLords\Binaries\WinGDK'
-    coldwar = 'G:\XboxGames\Call of Duty- Black Ops Cold War\Content'
     pbz = 'F:\SteamLibrary\steamapps\common\PBZ\platform\steam'
     gow = 'F:\SteamLibrary\steamapps\common\God of War Ragnarok'
     hfw = 'G:\EpicGames\HorizonForbiddenWestCE'
