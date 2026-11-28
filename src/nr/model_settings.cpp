@@ -61,6 +61,7 @@ void ConfigureModel(const wchar_t* ini)
     p.white.useExposureScale = GetPrivateProfileIntW(L"NeuralRendering", L"WhiteUseExposureScale", p.white.useTexture ? 1 : 0, ini) != 0;
     p.white.exponent = Float(ini, L"WhiteExponent", L"1");
     p.differenceGain = Float(ini, L"DifferenceGain", L"1");
+    p.sharpness = Float(ini, L"Sharpness", L"0");
     p.composed = GetPrivateProfileIntW(L"NeuralRendering", L"ComposedRestore", 1, ini) != 0;
 
     SetModelSettings(s, false);
@@ -90,6 +91,7 @@ void SetModelSettings(const ModelSettings& input, bool persist)
     p.autoMask = p.autoMask ? 1u : 0u;
     p.uiCorrection = p.uiCorrection ? 1u : 0u;
     p.differenceGain = Clamped(p.differenceGain, 0, 2, 1);
+    p.sharpness = Clamped(p.sharpness, 0, 1, 0);
 
     p.intensity = Clamped(p.intensity, 0, 2, 1);
     p.structure = Clamped(p.structure, 0, 2, 1);
@@ -136,6 +138,7 @@ void SetModelSettings(const ModelSettings& input, bool persist)
     Save(L"WhiteUsePreExposure", w.usePreExposure ? 1.f : 0.f);
     Save(L"WhiteUseExposureScale", w.useExposureScale ? 1.f : 0.f);
     Save(L"DifferenceGain", p.differenceGain);
+    Save(L"Sharpness", p.sharpness);
     Save(L"ComposedRestore", p.composed ? 1.f : 0.f);
     Save(L"Enabled", s.enabled ? 1.f : 0.f);
     Save(L"Preset", float(p.preset));

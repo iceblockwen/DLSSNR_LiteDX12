@@ -13,6 +13,7 @@ struct PassSettings
     bool gpuTiming{};       // runtime panel demand only; never persisted
     bool panelStatistics{}; // runtime demand only; never persisted
     float differenceGain = 1;
+    float sharpness{};
     bool composed = true;
 
     unsigned preset{}, style{}, autoMask = 1, uiCorrection{};
