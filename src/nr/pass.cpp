@@ -3,7 +3,6 @@
 #include "lite_encode_shader.hpp"
 #include "lite_guide_shader.hpp"
 #include "lite_resolve_shader.hpp"
-#include "lite_resolve_sharp_shader.hpp"
 #include "model_runtime.hpp"
 #include "../graphics.hpp"
 #include <mutex>
@@ -218,7 +217,7 @@ struct Recording
     ResourceMetadata exposureMetadata{};
     ComPtr<ID3D12Resource> modelGuides[2];
     ComPtr<ID3D12RootSignature> root;
-    ComPtr<ID3D12PipelineState> encodePso, resolvePso, resolveSharpPso, guidePso;
+    ComPtr<ID3D12PipelineState> encodePso, resolvePso, guidePso;
     ComPtr<ID3D12DescriptorHeap> heap;
     std::shared_ptr<WhiteReadback> meter;
     std::shared_ptr<TimingResources> timing;
@@ -321,7 +320,7 @@ struct PassExecutor12::Impl
     ComPtr<ID3D12Device> device;
     ModelRuntime& backend;
     ComPtr<ID3D12RootSignature> root;
-    ComPtr<ID3D12PipelineState> encodePso, resolvePso, resolveSharpPso, guidePso;
+    ComPtr<ID3D12PipelineState> encodePso, resolvePso, guidePso;
     std::unique_ptr<WhiteMeter12> meter;
     std::vector<HeapSlot> heaps;
     WhitePoint white;
@@ -367,22 +366,18 @@ struct PassExecutor12::Impl
     }
     void Shaders()
     {
-        if (root && resolvePso && resolveSharpPso)
+        if (root && resolvePso)
         {
             return;
         }
         D3D12_DESCRIPTOR_RANGE ranges[2]{{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 0, 0, 0},
                                          {D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 2, 0, 0, 4}};
         // Bytecode is built by fxc at build time (CMakeLists): the render thread
-        // never parses shader source. One root signature, four pipelines: the two
-        // resolve variants differ only in whether the sharpening block exists, so the
-        // default path carries no taps at all. 12 words covers the widest cbuffer.
+        // never parses shader source. 12 words covers the widest cbuffer.
         ComputePipeline(device.Get(), ranges, 2, 12, liteEncodeShader, liteEncodeShaderSize,
                         root.GetAddressOf(), encodePso.GetAddressOf());
         ComputePipeline(device.Get(), ranges, 2, 12, liteResolveShader, liteResolveShaderSize,
                         root.GetAddressOf(), resolvePso.GetAddressOf());
-        ComputePipeline(device.Get(), ranges, 2, 12, liteResolveSharpShader, liteResolveSharpShaderSize,
-                        root.GetAddressOf(), resolveSharpPso.GetAddressOf());
         ComputePipeline(device.Get(), ranges, 2, 12, liteGuideShader, liteGuideShaderSize,
                         root.GetAddressOf(), guidePso.GetAddressOf());
     }
@@ -801,7 +796,6 @@ struct PassExecutor12::Impl
         recording->root = root;
         recording->encodePso = encodePso;
         recording->resolvePso = resolvePso;
-        recording->resolveSharpPso = resolveSharpPso;
         recording->guidePso = guidePso;
         if (!ctx->answer)
         {
@@ -1137,9 +1131,7 @@ struct PassExecutor12::Impl
                 resolve.Add(ctx->output.Get(), SRV, UAV);
             }
             resolve.Flush();
-            // Two compiled variants rather than a shader-side switch: the plain one has no
-            // sharpening taps, so the cost is exactly zero when the feature is off.
-            run(6, c, settings.sharpness > 0 ? resolveSharpPso.Get() : resolvePso.Get());
+            run(6, c, resolvePso.Get());
             if (!frame.resolveTarget)
             {
                 // Private output is read by the color copy-back; the game UAV used by

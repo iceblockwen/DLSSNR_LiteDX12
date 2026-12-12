@@ -39,27 +39,17 @@ if(NOT FXC)
 endif()
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 function(litedx12_shader name symbol)
-  # Optional 3rd/4th arguments build a second variant of the same source: a file-name
-  # suffix and extra fxc flags. lite_resolve uses them for the sharpening build.
-  set(suffix "")
-  if(ARGC GREATER 2)
-    set(suffix "_${ARGV2}")
-  endif()
-  set(extra "")
-  if(ARGC GREATER 3)
-    set(extra ${ARGV3})
-  endif()
   set(source "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/shaders/${name}.hlsl")
-  set(cso "${CMAKE_CURRENT_BINARY_DIR}/generated/${name}${suffix}.cso")
+  set(cso "${CMAKE_CURRENT_BINARY_DIR}/generated/${name}.cso")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}")
-  execute_process(COMMAND "${FXC}" /nologo /T cs_5_0 /E Main /O3 ${extra} /Fo "${cso}" "${source}"
+  execute_process(COMMAND "${FXC}" /nologo /T cs_5_0 /E Main /O3 /Fo "${cso}" "${source}"
                   RESULT_VARIABLE result ERROR_VARIABLE error)
   if(NOT result EQUAL 0)
     message(FATAL_ERROR "fxc failed on src/nr/shaders/${name}.hlsl: ${error}")
   endif()
   file(READ "${cso}" hex HEX)
   string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," bytes "${hex}")
-  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/${name}${suffix}_shader.hpp"
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/${name}_shader.hpp"
 "#pragma once
 // Generated at configure time from src/nr/shaders/${name}.hlsl (fxc /T cs_5_0 /E Main /O3).
 // Never edit this file; edit the .hlsl and rebuild.
@@ -71,8 +61,6 @@ inline constexpr unsigned int ${symbol}Size = sizeof(${symbol});
 endfunction()
 litedx12_shader(lite_encode liteEncodeShader)
 litedx12_shader(lite_resolve liteResolveShader)
-# Same source, sharpening block included: the default build has no taps at all.
-litedx12_shader(lite_resolve liteResolveSharpShader sharp /DLITE_SHARPEN)
 litedx12_shader(lite_guide liteGuideShader)
 litedx12_shader(lite_preview litePreviewShader)
 litedx12_shader(lite_meter liteMeterShader)
